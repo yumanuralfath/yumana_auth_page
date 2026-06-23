@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/auth_result.dart';
+import '../models/register_result.dart';
+import '../models/forgot_password_result.dart';
 
 /// Helper service to perform authentication requests to a REST API.
 class ApiService {
@@ -61,6 +63,90 @@ class ApiService {
       }
     } catch (e) {
       return AuthResult.failure('Connection error: $e');
+    }
+  }
+
+  /// Sends a POST request to [apiUrl] to register a new user.
+  ///
+  /// The request body is encoded as JSON: `{"username": username, "email": email, "password": password}`.
+  static Future<RegisterResult> registerWithApi({
+    required String apiUrl,
+    required String username,
+    required String email,
+    required String password,
+    Map<String, String>? headers,
+  }) async {
+    try {
+      final uri = Uri.parse(apiUrl);
+      final response = await http.post(
+        uri,
+        headers: headers ?? {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({
+          'username': username,
+          'email': email,
+          'password': password,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        String? message;
+        if (data is Map<String, dynamic>) {
+          message = data['message']?.toString();
+        }
+        return RegisterResult.success(message: message);
+      } else {
+        String errorMsg = 'Registration failed';
+        if (data is Map<String, dynamic>) {
+          errorMsg = data['message'] ?? data['error'] ?? errorMsg;
+        }
+        return RegisterResult.failure(errorMsg);
+      }
+    } catch (e) {
+      return RegisterResult.failure('Connection error: $e');
+    }
+  }
+
+  /// Sends a POST request to [apiUrl] to trigger a forgot password action.
+  ///
+  /// The request body is encoded as JSON: `{"email": email}`.
+  static Future<ForgotPasswordResult> forgotPasswordWithApi({
+    required String apiUrl,
+    required String email,
+    Map<String, String>? headers,
+  }) async {
+    try {
+      final uri = Uri.parse(apiUrl);
+      final response = await http.post(
+        uri,
+        headers: headers ?? {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({
+          'email': email,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        String? message;
+        if (data is Map<String, dynamic>) {
+          message = data['message']?.toString();
+        }
+        return ForgotPasswordResult.success(message: message);
+      } else {
+        String errorMsg = 'Password reset request failed';
+        if (data is Map<String, dynamic>) {
+          errorMsg = data['message'] ?? data['error'] ?? errorMsg;
+        }
+        return ForgotPasswordResult.failure(errorMsg);
+      }
+    } catch (e) {
+      return ForgotPasswordResult.failure('Connection error: $e');
     }
   }
 }

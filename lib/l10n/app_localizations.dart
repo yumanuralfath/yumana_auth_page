@@ -42,6 +42,25 @@ class AppLocalizations {
       'lightMode': 'Light Mode',
       'darkMode': 'Dark Mode',
       'loggingInWithEmail': 'Logging in with email: {email}',
+      'registerTitle': 'Create New Account',
+      'registerSubtitle': 'Complete the form to register your account',
+      'username': 'Username',
+      'usernameHint': 'Enter your username',
+      'usernameEmpty': 'Username cannot be empty',
+      'usernameTooShort': 'Username must be at least 3 characters',
+      'register': 'Register',
+      'alreadyHaveAccount': 'Already have an account? ',
+      'loginNow': 'Login now',
+      'registerSuccessDefault': 'Registration successful. Please check your email.',
+      'forgotPasswordTitle': 'Forgot Password',
+      'forgotPasswordSubtitle': 'Enter your email to receive a password reset link',
+      'sendResetLink': 'Send Reset Link',
+      'backToLogin': 'Back to Login',
+      'resetLinkSentDefault': 'Password reset link has been sent to your email. Please check your email.',
+      'confirmPassword': 'Confirm Password',
+      'confirmPasswordHint': 'Re-enter your password',
+      'confirmPasswordEmpty': 'Confirm Password cannot be empty',
+      'passwordsDoNotMatch': 'Passwords do not match',
     },
     'id': {
       'appTitle': 'Yumana SSO',
@@ -64,6 +83,25 @@ class AppLocalizations {
       'lightMode': 'Mode Terang',
       'darkMode': 'Mode Gelap',
       'loggingInWithEmail': 'Mencoba masuk dengan email: {email}',
+      'registerTitle': 'Buat Akun Baru',
+      'registerSubtitle': 'Lengkapi form untuk mendaftar akun',
+      'username': 'Username',
+      'usernameHint': 'Masukkan username Anda',
+      'usernameEmpty': 'Username tidak boleh kosong',
+      'usernameTooShort': 'Username minimal harus 3 karakter',
+      'register': 'Daftar',
+      'alreadyHaveAccount': 'Sudah punya akun? ',
+      'loginNow': 'Masuk sekarang',
+      'registerSuccessDefault': 'Pendaftaran berhasil. Silakan periksa email Anda.',
+      'forgotPasswordTitle': 'Lupa Password',
+      'forgotPasswordSubtitle': 'Masukkan email Anda untuk menerima tautan reset password',
+      'sendResetLink': 'Kirim Link Reset',
+      'backToLogin': 'Kembali ke Halaman Masuk',
+      'resetLinkSentDefault': 'Tautan reset password telah dikirim ke email Anda. Silakan periksa email Anda.',
+      'confirmPassword': 'Konfirmasi Password',
+      'confirmPasswordHint': 'Masukkan ulang password Anda',
+      'confirmPasswordEmpty': 'Konfirmasi Password tidak boleh kosong',
+      'passwordsDoNotMatch': 'Password tidak cocok',
     },
   };
 
@@ -91,6 +129,25 @@ class AppLocalizations {
   String get registerNotAvailable => _getValue('registerNotAvailable');
   String get lightMode => _getValue('lightMode');
   String get darkMode => _getValue('darkMode');
+  String get registerTitle => _getValue('registerTitle');
+  String get registerSubtitle => _getValue('registerSubtitle');
+  String get username => _getValue('username');
+  String get usernameHint => _getValue('usernameHint');
+  String get usernameEmpty => _getValue('usernameEmpty');
+  String get usernameTooShort => _getValue('usernameTooShort');
+  String get register => _getValue('register');
+  String get alreadyHaveAccount => _getValue('alreadyHaveAccount');
+  String get loginNow => _getValue('loginNow');
+  String get registerSuccessDefault => _getValue('registerSuccessDefault');
+  String get forgotPasswordTitle => _getValue('forgotPasswordTitle');
+  String get forgotPasswordSubtitle => _getValue('forgotPasswordSubtitle');
+  String get sendResetLink => _getValue('sendResetLink');
+  String get backToLogin => _getValue('backToLogin');
+  String get resetLinkSentDefault => _getValue('resetLinkSentDefault');
+  String get confirmPassword => _getValue('confirmPassword');
+  String get confirmPasswordHint => _getValue('confirmPasswordHint');
+  String get confirmPasswordEmpty => _getValue('confirmPasswordEmpty');
+  String get passwordsDoNotMatch => _getValue('passwordsDoNotMatch');
 
   String loggingInWithEmail(String email) {
     return _getValue('loggingInWithEmail').replaceAll('{email}', email);

@@ -57,7 +57,7 @@ class _MainAppState extends State<MainApp> {
         // Mock authentication login handler for previewing the package
         onLogin: (email, password) async {
           // Simulate dynamic API response delay
-          await Future.delayed(const Duration(seconds: 2));
+          await Future.delayed(const Duration(seconds: 1));
           if (email == 'user@example.com' && password == 'password123') {
             return AuthResult.success(
               accessToken: 'mock_access_token_xyz123',
@@ -70,7 +70,43 @@ class _MainAppState extends State<MainApp> {
           }
         },
         onLoginSuccess: (accessToken, refreshToken) {
-          debugPrint('Login Success! Access Token: $accessToken, Refresh Token: $refreshToken');
+          debugPrint(
+            'Login Success! Access Token: $accessToken, Refresh Token: $refreshToken',
+          );
+        },
+        onRegister: (username, email, password) async {
+          // Simulate dynamic API response delay
+          await Future.delayed(const Duration(seconds: 1));
+          final currentLocale = _locale ?? WidgetsBinding.instance.platformDispatcher.locale;
+          if (currentLocale.languageCode == 'id') {
+            return RegisterResult.success(
+              message: 'Pendaftaran berhasil! Silakan periksa email Anda.',
+            );
+          } else {
+            return RegisterResult.success(
+              message: 'Registration successful! Please check your email.',
+            );
+          }
+        },
+        onRegisterSuccess: (message) {
+          debugPrint('Register Success! Message: $message');
+        },
+        onForgotPassword: (email) async {
+          // Simulate dynamic API response delay
+          await Future.delayed(const Duration(seconds: 1));
+          final currentLocale = _locale ?? WidgetsBinding.instance.platformDispatcher.locale;
+          if (currentLocale.languageCode == 'id') {
+            return ForgotPasswordResult.success(
+              message: 'Tautan reset kata sandi telah dikirim! Silakan periksa email Anda.',
+            );
+          } else {
+            return ForgotPasswordResult.success(
+              message: 'Password reset link has been sent! Please check your email.',
+            );
+          }
+        },
+        onForgotPasswordSuccess: (message) {
+          debugPrint('Forgot Password Success! Message: $message');
         },
       ),
     );

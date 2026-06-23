@@ -4,8 +4,12 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../models/auth_result.dart';
+import '../models/register_result.dart';
+import '../models/forgot_password_result.dart';
 import '../services/api_service.dart';
 import '../widgets/custom_text_field.dart';
+import 'register_screen.dart';
+import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final ThemeMode themeMode;
@@ -31,6 +35,34 @@ class LoginScreen extends StatefulWidget {
   /// If null, a default SnackBar error message will be displayed.
   final void Function(String errorMessage)? onLoginError;
 
+  /// Callback to execute custom register logic.
+  final Future<RegisterResult> Function(String username, String email, String password)? onRegister;
+
+  /// API endpoint URL to perform registration.
+  final String? registerApiUrl;
+
+  /// Callback executed when registration succeeds.
+  final void Function(String message)? onRegisterSuccess;
+
+  /// Callback executed when registration fails.
+  final void Function(String errorMessage)? onRegisterError;
+
+  /// Callback to execute custom forgot password logic.
+  final Future<ForgotPasswordResult> Function(String email)? onForgotPassword;
+
+  /// API endpoint URL to perform forgot password.
+  final String? forgotPasswordApiUrl;
+
+  /// Callback executed when forgot password request succeeds.
+  final void Function(String message)? onForgotPasswordSuccess;
+
+  /// Callback executed when forgot password request fails.
+  final void Function(String errorMessage)? onForgotPasswordError;
+
+  /// Optional custom tap handlers to override built-in navigation
+  final VoidCallback? onRegisterTap;
+  final VoidCallback? onForgotPasswordTap;
+
   const LoginScreen({
     super.key,
     this.themeMode = ThemeMode.system,
@@ -42,6 +74,16 @@ class LoginScreen extends StatefulWidget {
     this.apiHeaders,
     required this.onLoginSuccess,
     this.onLoginError,
+    this.onRegister,
+    this.registerApiUrl,
+    this.onRegisterSuccess,
+    this.onRegisterError,
+    this.onForgotPassword,
+    this.forgotPasswordApiUrl,
+    this.onForgotPasswordSuccess,
+    this.onForgotPasswordError,
+    this.onRegisterTap,
+    this.onForgotPasswordTap,
   }) : assert(onLogin != null || apiUrl != null, 'Either onLogin or apiUrl must be provided');
 
   @override
@@ -220,14 +262,26 @@ class _LoginScreenState extends State<LoginScreen> {
               onPressed: _isLoading
                   ? null
                   : () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            l10n.forgotPasswordNotImplemented,
+                      if (widget.onForgotPasswordTap != null) {
+                        widget.onForgotPasswordTap!();
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => ForgotPasswordScreen(
+                              themeMode: widget.themeMode,
+                              onThemeModeChanged: widget.onThemeModeChanged,
+                              locale: widget.locale,
+                              onLocaleChanged: widget.onLocaleChanged,
+                              onForgotPassword: widget.onForgotPassword,
+                              apiUrl: widget.forgotPasswordApiUrl,
+                              apiHeaders: widget.apiHeaders,
+                              onForgotPasswordSuccess: widget.onForgotPasswordSuccess,
+                              onForgotPasswordError: widget.onForgotPasswordError,
+                            ),
                           ),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
+                        );
+                      }
                     },
               child: Text(l10n.forgotPassword),
             ),
@@ -278,12 +332,26 @@ class _LoginScreenState extends State<LoginScreen> {
                 onPressed: _isLoading
                     ? null
                     : () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(l10n.registerNotAvailable),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
+                        if (widget.onRegisterTap != null) {
+                          widget.onRegisterTap!();
+                        } else {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => RegisterScreen(
+                                themeMode: widget.themeMode,
+                                onThemeModeChanged: widget.onThemeModeChanged,
+                                locale: widget.locale,
+                                onLocaleChanged: widget.onLocaleChanged,
+                                onRegister: widget.onRegister,
+                                apiUrl: widget.registerApiUrl,
+                                apiHeaders: widget.apiHeaders,
+                                onRegisterSuccess: widget.onRegisterSuccess,
+                                onRegisterError: widget.onRegisterError,
+                              ),
+                            ),
+                          );
+                        }
                       },
                 child: Text(l10n.registerNow),
               ),
