@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'l10n/app_localizations.dart';
-import 'screens/login_screen.dart';
+import 'yumana_auth_page.dart';
 
 void main() {
   runApp(const MainApp());
@@ -54,6 +53,24 @@ class _MainAppState extends State<MainApp> {
           setState(() {
             _locale = locale;
           });
+        },
+        // Mock authentication login handler for previewing the package
+        onLogin: (email, password) async {
+          // Simulate dynamic API response delay
+          await Future.delayed(const Duration(seconds: 2));
+          if (email == 'user@example.com' && password == 'password123') {
+            return AuthResult.success(
+              accessToken: 'mock_access_token_xyz123',
+              refreshToken: 'mock_refresh_token_abc789',
+            );
+          } else {
+            return AuthResult.failure(
+              'Kredensial salah / Invalid credentials. Use: user@example.com & password123',
+            );
+          }
+        },
+        onLoginSuccess: (accessToken, refreshToken) {
+          debugPrint('Login Success! Access Token: $accessToken, Refresh Token: $refreshToken');
         },
       ),
     );

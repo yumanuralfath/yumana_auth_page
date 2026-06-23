@@ -1,5 +1,10 @@
+// ignore_for_file: deprecated_member_use
+
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
+import '../models/auth_result.dart';
+import '../services/api_service.dart';
 import '../widgets/custom_text_field.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -8,13 +13,36 @@ class LoginScreen extends StatefulWidget {
   final Locale? locale;
   final ValueChanged<Locale>? onLocaleChanged;
 
+  /// Callback to execute custom login logic.
+  /// If provided, this callback will be used instead of [apiUrl].
+  final Future<AuthResult> Function(String email, String password)? onLogin;
+
+  /// API endpoint URL to perform login.
+  /// Ignored if [onLogin] is provided.
+  final String? apiUrl;
+
+  /// Custom headers to send with the HTTP POST request to [apiUrl].
+  final Map<String, String>? apiHeaders;
+
+  /// Callback executed when login succeeds. Passes the access and refresh tokens.
+  final void Function(String accessToken, String refreshToken) onLoginSuccess;
+
+  /// Optional callback executed when login fails.
+  /// If null, a default SnackBar error message will be displayed.
+  final void Function(String errorMessage)? onLoginError;
+
   const LoginScreen({
     super.key,
     this.themeMode = ThemeMode.system,
     this.onThemeModeChanged,
     this.locale,
     this.onLocaleChanged,
-  });
+    this.onLogin,
+    this.apiUrl,
+    this.apiHeaders,
+    required this.onLoginSuccess,
+    this.onLoginError,
+  }) : assert(onLogin != null || apiUrl != null, 'Either onLogin or apiUrl must be provided');
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -25,6 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -33,23 +62,56 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
+    if (_isLoading) return;
     if (_formKey.currentState?.validate() ?? false) {
-      // Form is valid, proceed with login logic
+      setState(() {
+        _isLoading = true;
+      });
+
       final email = _emailController.text.trim();
       final password = _passwordController.text;
 
-      debugPrint(
-        'Logging in with email: $email, password length: ${password.length}',
-      );
+      AuthResult result;
+      if (widget.onLogin != null) {
+        try {
+          result = await widget.onLogin!(email, password);
+        } catch (e) {
+          result = AuthResult.failure(e.toString());
+        }
+      } else if (widget.apiUrl != null) {
+        result = await ApiService.loginWithApi(
+          apiUrl: widget.apiUrl!,
+          email: email,
+          password: password,
+          headers: widget.apiHeaders,
+        );
+      } else {
+        result = AuthResult.failure('Authentication configuration is missing');
+      }
 
-      final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.loggingInWithEmail(email)),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+
+        if (result.success) {
+          widget.onLoginSuccess(result.accessToken!, result.refreshToken!);
+        } else {
+          final errorMsg = result.errorMessage ?? 'Authentication failed';
+          if (widget.onLoginError != null) {
+            widget.onLoginError!(errorMsg);
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(errorMsg),
+                backgroundColor: Theme.of(context).colorScheme.error,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+        }
+      }
     }
   }
 
@@ -58,223 +120,288 @@ class _LoginScreenState extends State<LoginScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context)!;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isLargeScreen = screenWidth > 600;
+
+    Widget formContent = Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // App Logo / Icon
+          Icon(
+            Icons.lock_person_outlined,
+            size: 80,
+            color: theme.colorScheme.primary,
+          ),
+          const SizedBox(height: 24),
+
+          // Welcome Title
+          Text(
+            l10n.welcomeBack,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            l10n.signInToContinue,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 32),
+
+          // Email Field
+          CustomTextField(
+            controller: _emailController,
+            labelText: l10n.email,
+            hintText: l10n.emailHint,
+            keyboardType: TextInputType.emailAddress,
+            prefixIcon: Icons.email_rounded,
+            enabled: !_isLoading,
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return l10n.emailEmpty;
+              }
+              final emailRegex = RegExp(
+                r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+              );
+              if (!emailRegex.hasMatch(value.trim())) {
+                return l10n.emailInvalid;
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 16),
+
+          // Password Field
+          CustomTextField(
+            controller: _passwordController,
+            labelText: l10n.password,
+            hintText: l10n.passwordHint,
+            isPassword: _obscurePassword,
+            prefixIcon: Icons.lock_rounded,
+            enabled: !_isLoading,
+            suffixIcon: IconButton(
+              icon: Icon(
+                _obscurePassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+              ),
+              onPressed: _isLoading
+                  ? null
+                  : () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
+            ),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return l10n.passwordEmpty;
+              }
+              if (value.length < 6) {
+                return l10n.passwordTooShort;
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+
+          // Forgot Password link
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: _isLoading
+                  ? null
+                  : () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            l10n.forgotPasswordNotImplemented,
+                          ),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
+              child: Text(l10n.forgotPassword),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Login Button
+          FilledButton(
+            onPressed: _isLoading ? null : _handleLogin,
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            child: _isLoading
+                ? SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        theme.colorScheme.onPrimary,
+                      ),
+                    ),
+                  )
+                : Text(
+                    l10n.login,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+          ),
+          const SizedBox(height: 24),
+
+          // Sign Up alternative
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                l10n.dontHaveAccount,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              TextButton(
+                onPressed: _isLoading
+                    ? null
+                    : () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(l10n.registerNotAvailable),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
+                child: Text(l10n.registerNow),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    // Apply card design & glassmorphic aesthetics on large screen (web/desktop)
+    Widget bodyContent;
+    if (isLargeScreen) {
+      bodyContent = Container(
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface.withOpacity(isDark ? 0.7 : 0.85),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: theme.colorScheme.outlineVariant.withOpacity(isDark ? 0.2 : 0.4),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(40),
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+            child: formContent,
+          ),
+        ),
+      );
+    } else {
+      bodyContent = Container(
+        constraints: const BoxConstraints(maxWidth: 400),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: formContent,
+      );
+    }
 
     return Scaffold(
-      body: Stack(
-        children: [
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 24.0,
-                  vertical: 16.0,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? [
+                    theme.colorScheme.surface,
+                    theme.colorScheme.surface.withRed(15).withBlue(25),
+                  ]
+                : [
+                    theme.colorScheme.surface,
+                    theme.colorScheme.primaryContainer.withOpacity(0.12),
+                  ],
+          ),
+        ),
+        child: Stack(
+          children: [
+            SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(vertical: 32),
+                  child: bodyContent,
                 ),
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 400),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // App Logo or Icon placeholder
-                        Icon(
-                          Icons.lock_person_outlined,
-                          size: 80,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(height: 24),
-
-                        // Welcome Title
-                        Text(
-                          l10n.welcomeBack,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          l10n.signInToContinue,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 32),
-
-                        // Email Field
-                        CustomTextField(
-                          controller: _emailController,
-                          labelText: l10n.email,
-                          hintText: l10n.emailHint,
-                          keyboardType: TextInputType.emailAddress,
-                          prefixIcon: Icons.email_rounded,
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return l10n.emailEmpty;
-                            }
-                            final emailRegex = RegExp(
-                              r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                            );
-                            if (!emailRegex.hasMatch(value.trim())) {
-                              return l10n.emailInvalid;
-                            }
-                            return null;
+              ),
+            ),
+            if (widget.onThemeModeChanged != null || widget.onLocaleChanged != null)
+              Positioned(
+                top: 16,
+                right: 16,
+                child: SafeArea(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.onLocaleChanged != null)
+                        PopupMenuButton<Locale>(
+                          icon: const Icon(Icons.translate_outlined),
+                          tooltip: 'Ubah Bahasa / Change Language',
+                          onSelected: (Locale locale) {
+                            widget.onLocaleChanged?.call(locale);
                           },
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Password Field
-                        CustomTextField(
-                          controller: _passwordController,
-                          labelText: l10n.password,
-                          hintText: l10n.passwordHint,
-                          isPassword: _obscurePassword,
-                          prefixIcon: Icons.lock_rounded,
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscurePassword
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _obscurePassword = !_obscurePassword;
-                              });
-                            },
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return l10n.passwordEmpty;
-                            }
-                            if (value.length < 6) {
-                              return l10n.passwordTooShort;
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 12),
-
-                        // Forgot Password link
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: () {
-                              // Handle Forgot Password
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    l10n.forgotPasswordNotImplemented,
-                                  ),
-                                  behavior: SnackBarBehavior.floating,
+                          itemBuilder: (BuildContext context) =>
+                              <PopupMenuEntry<Locale>>[
+                                const PopupMenuItem<Locale>(
+                                  value: Locale('id'),
+                                  child: Text('Bahasa Indonesia'),
                                 ),
-                              );
-                            },
-                            child: Text(l10n.forgotPassword),
-                          ),
+                                const PopupMenuItem<Locale>(
+                                  value: Locale('en'),
+                                  child: Text('English'),
+                                ),
+                              ],
                         ),
-                        const SizedBox(height: 16),
-
-                        // Login Button
-                        FilledButton(
-                          onPressed: _handleLogin,
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                      if (widget.onThemeModeChanged != null)
+                        IconButton(
+                          icon: Icon(
+                            isDark
+                                ? Icons.light_mode_outlined
+                                : Icons.dark_mode_outlined,
                           ),
-                          child: Text(
-                            l10n.login,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                          onPressed: () {
+                            final newMode = isDark ? ThemeMode.light : ThemeMode.dark;
+                            widget.onThemeModeChanged?.call(newMode);
+                          },
+                          tooltip: isDark ? l10n.lightMode : l10n.darkMode,
                         ),
-                        const SizedBox(height: 24),
-
-                        // Sign Up alternative
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              l10n.dontHaveAccount,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () {
-                                // Navigate to Sign Up page
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(l10n.registerNotAvailable),
-                                    behavior: SnackBarBehavior.floating,
-                                  ),
-                                );
-                              },
-                              child: Text(l10n.registerNow),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                    ],
                   ),
                 ),
               ),
-            ),
-          ),
-          if (widget.onThemeModeChanged != null ||
-              widget.onLocaleChanged != null)
-            Positioned(
-              top: 16,
-              right: 16,
-              child: SafeArea(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (widget.onLocaleChanged != null)
-                      PopupMenuButton<Locale>(
-                        icon: const Icon(Icons.translate_outlined),
-                        tooltip: 'Ubah Bahasa / Change Language',
-                        onSelected: (Locale locale) {
-                          widget.onLocaleChanged?.call(locale);
-                        },
-                        itemBuilder: (BuildContext context) =>
-                            <PopupMenuEntry<Locale>>[
-                              const PopupMenuItem<Locale>(
-                                value: Locale('id'),
-                                child: Text('Bahasa Indonesia'),
-                              ),
-                              const PopupMenuItem<Locale>(
-                                value: Locale('en'),
-                                child: Text('English'),
-                              ),
-                            ],
-                      ),
-                    if (widget.onThemeModeChanged != null)
-                      IconButton(
-                        icon: Icon(
-                          isDark
-                              ? Icons.light_mode_outlined
-                              : Icons.dark_mode_outlined,
-                        ),
-                        onPressed: () {
-                          final newMode = isDark
-                              ? ThemeMode.light
-                              : ThemeMode.dark;
-                          widget.onThemeModeChanged?.call(newMode);
-                        },
-                        tooltip: isDark ? l10n.lightMode : l10n.darkMode,
-                      ),
-                  ],
-                ),
-              ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
