@@ -1,71 +1,12 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:intl/intl.dart' as intl;
+import 'package:flutter/material.dart';
 
-import 'app_localizations_en.dart';
-import 'app_localizations_id.dart';
+/// A simplified localization class that holds all translations in a single file
+/// without relying on ARB code-generation.
+class AppLocalizations {
+  final Locale locale;
 
-// ignore_for_file: type=lint
-
-/// Callers can lookup localized strings with an instance of AppLocalizations
-/// returned by `AppLocalizations.of(context)`.
-///
-/// Applications need to include `AppLocalizations.delegate()` in their app's
-/// `localizationDelegates` list, and the locales they support in the app's
-/// `supportedLocales` list. For example:
-///
-/// ```dart
-/// import 'l10n/app_localizations.dart';
-///
-/// return MaterialApp(
-///   localizationsDelegates: AppLocalizations.localizationsDelegates,
-///   supportedLocales: AppLocalizations.supportedLocales,
-///   home: MyApplicationHome(),
-/// );
-/// ```
-///
-/// ## Update pubspec.yaml
-///
-/// Please make sure to update your pubspec.yaml to include the following
-/// packages:
-///
-/// ```yaml
-/// dependencies:
-///   # Internationalization support.
-///   flutter_localizations:
-///     sdk: flutter
-///   intl: any # Use the pinned version from flutter_localizations
-///
-///   # Rest of dependencies
-/// ```
-///
-/// ## iOS Applications
-///
-/// iOS applications define key application metadata, including supported
-/// locales, in an Info.plist file that is built into the application bundle.
-/// To configure the locales supported by your app, you’ll need to edit this
-/// file.
-///
-/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
-/// Then, in the Project Navigator, open the Info.plist file under the Runner
-/// project’s Runner folder.
-///
-/// Next, select the Information Property List item, select Add Item from the
-/// Editor menu, then select Localizations from the pop-up menu.
-///
-/// Select and expand the newly-created Localizations item then, for each
-/// locale your application supports, add a new item and select the locale
-/// you wish to add from the pop-up menu in the Value field. This list should
-/// be consistent with the languages listed in the AppLocalizations.supportedLocales
-/// property.
-abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
-
-  final String localeName;
+  AppLocalizations(this.locale);
 
   static AppLocalizations? of(BuildContext context) {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
@@ -74,181 +15,99 @@ abstract class AppLocalizations {
   static const LocalizationsDelegate<AppLocalizations> delegate =
       _AppLocalizationsDelegate();
 
-  /// A list of this localizations delegate along with the default localizations
-  /// delegates.
-  ///
-  /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
-  ///
-  /// Additional delegates can be added by appending to this list in
-  /// MaterialApp. This list does not have to be used at all if a custom list
-  /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
-
-  /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
+  static const List<Locale> supportedLocales = [
     Locale('en'),
     Locale('id'),
   ];
 
-  /// The title of the application
-  ///
-  /// In en, this message translates to:
-  /// **'Yumana SSO'**
-  String get appTitle;
+  static final Map<String, Map<String, String>> _localizedValues = {
+    'en': {
+      'appTitle': 'Yumana SSO',
+      'welcomeBack': 'Welcome Back',
+      'signInToContinue': 'Log in to your account to continue',
+      'email': 'Email',
+      'emailHint': 'name@example.com',
+      'emailEmpty': 'Email cannot be empty',
+      'emailInvalid': 'Enter a valid email address',
+      'password': 'Password',
+      'passwordHint': 'Enter your password',
+      'passwordEmpty': 'Password cannot be empty',
+      'passwordTooShort': 'Password must be at least 6 characters',
+      'forgotPassword': 'Forgot Password?',
+      'forgotPasswordNotImplemented': 'Forgot password feature is not implemented yet',
+      'login': 'Login',
+      'dontHaveAccount': "Don't have an account? ",
+      'registerNow': 'Register now',
+      'registerNotAvailable': 'Registration page is not available yet',
+      'lightMode': 'Light Mode',
+      'darkMode': 'Dark Mode',
+      'loggingInWithEmail': 'Logging in with email: {email}',
+    },
+    'id': {
+      'appTitle': 'Yumana SSO',
+      'welcomeBack': 'Selamat Datang Kembali',
+      'signInToContinue': 'Masuk ke akun Anda untuk melanjutkan',
+      'email': 'Email',
+      'emailHint': 'nama@example.com',
+      'emailEmpty': 'Email tidak boleh kosong',
+      'emailInvalid': 'Masukkan alamat email yang valid',
+      'password': 'Password',
+      'passwordHint': 'Masukkan password Anda',
+      'passwordEmpty': 'Password tidak boleh kosong',
+      'passwordTooShort': 'Password minimal harus 6 karakter',
+      'forgotPassword': 'Lupa Password?',
+      'forgotPasswordNotImplemented': 'Fitur Lupa Password belum diimplementasikan',
+      'login': 'Masuk',
+      'dontHaveAccount': 'Belum punya akun? ',
+      'registerNow': 'Daftar sekarang',
+      'registerNotAvailable': 'Halaman Daftar belum tersedia',
+      'lightMode': 'Mode Terang',
+      'darkMode': 'Mode Gelap',
+      'loggingInWithEmail': 'Mencoba masuk dengan email: {email}',
+    },
+  };
 
-  /// Welcome message title on the login screen
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome Back'**
-  String get welcomeBack;
+  String _getValue(String key) {
+    final values = _localizedValues[locale.languageCode] ?? _localizedValues['en']!;
+    return values[key] ?? '';
+  }
 
-  /// Subtitle below the welcome title
-  ///
-  /// In en, this message translates to:
-  /// **'Log in to your account to continue'**
-  String get signInToContinue;
+  String get appTitle => _getValue('appTitle');
+  String get welcomeBack => _getValue('welcomeBack');
+  String get signInToContinue => _getValue('signInToContinue');
+  String get email => _getValue('email');
+  String get emailHint => _getValue('emailHint');
+  String get emailEmpty => _getValue('emailEmpty');
+  String get emailInvalid => _getValue('emailInvalid');
+  String get password => _getValue('password');
+  String get passwordHint => _getValue('passwordHint');
+  String get passwordEmpty => _getValue('passwordEmpty');
+  String get passwordTooShort => _getValue('passwordTooShort');
+  String get forgotPassword => _getValue('forgotPassword');
+  String get forgotPasswordNotImplemented => _getValue('forgotPasswordNotImplemented');
+  String get login => _getValue('login');
+  String get dontHaveAccount => _getValue('dontHaveAccount');
+  String get registerNow => _getValue('registerNow');
+  String get registerNotAvailable => _getValue('registerNotAvailable');
+  String get lightMode => _getValue('lightMode');
+  String get darkMode => _getValue('darkMode');
 
-  /// Label for the email input field
-  ///
-  /// In en, this message translates to:
-  /// **'Email'**
-  String get email;
-
-  /// Hint text for the email input field
-  ///
-  /// In en, this message translates to:
-  /// **'name@example.com'**
-  String get emailHint;
-
-  /// Validation error when the email field is left empty
-  ///
-  /// In en, this message translates to:
-  /// **'Email cannot be empty'**
-  String get emailEmpty;
-
-  /// Validation error when the email format is invalid
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a valid email address'**
-  String get emailInvalid;
-
-  /// Label for the password input field
-  ///
-  /// In en, this message translates to:
-  /// **'Password'**
-  String get password;
-
-  /// Hint text for the password input field
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your password'**
-  String get passwordHint;
-
-  /// Validation error when the password field is left empty
-  ///
-  /// In en, this message translates to:
-  /// **'Password cannot be empty'**
-  String get passwordEmpty;
-
-  /// Validation error when the password is shorter than 6 characters
-  ///
-  /// In en, this message translates to:
-  /// **'Password must be at least 6 characters'**
-  String get passwordTooShort;
-
-  /// Button text for forgot password
-  ///
-  /// In en, this message translates to:
-  /// **'Forgot Password?'**
-  String get forgotPassword;
-
-  /// Snackbar message when user clicks forgot password
-  ///
-  /// In en, this message translates to:
-  /// **'Forgot password feature is not implemented yet'**
-  String get forgotPasswordNotImplemented;
-
-  /// Text for the login button
-  ///
-  /// In en, this message translates to:
-  /// **'Login'**
-  String get login;
-
-  /// Text leading to the sign up link
-  ///
-  /// In en, this message translates to:
-  /// **'Don\'t have an account? '**
-  String get dontHaveAccount;
-
-  /// Link text to register an account
-  ///
-  /// In en, this message translates to:
-  /// **'Register now'**
-  String get registerNow;
-
-  /// Snackbar message when user clicks register now
-  ///
-  /// In en, this message translates to:
-  /// **'Registration page is not available yet'**
-  String get registerNotAvailable;
-
-  /// Tooltip for the light theme switch button
-  ///
-  /// In en, this message translates to:
-  /// **'Light Mode'**
-  String get lightMode;
-
-  /// Tooltip for the dark theme switch button
-  ///
-  /// In en, this message translates to:
-  /// **'Dark Mode'**
-  String get darkMode;
-
-  /// Snackbar message shown upon login attempt
-  ///
-  /// In en, this message translates to:
-  /// **'Logging in with email: {email}'**
-  String loggingInWithEmail(String email);
+  String loggingInWithEmail(String email) {
+    return _getValue('loggingInWithEmail').replaceAll('{email}', email);
+  }
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
-  Future<AppLocalizations> load(Locale locale) {
-    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
-  }
+  bool isSupported(Locale locale) => ['en', 'id'].contains(locale.languageCode);
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'id'].contains(locale.languageCode);
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(AppLocalizations(locale));
+  }
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
-}
-
-AppLocalizations lookupAppLocalizations(Locale locale) {
-  // Lookup logic when only language code is specified.
-  switch (locale.languageCode) {
-    case 'en':
-      return AppLocalizationsEn();
-    case 'id':
-      return AppLocalizationsId();
-  }
-
-  throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
 }
